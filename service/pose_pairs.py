@@ -259,7 +259,7 @@ _PAIRS: tuple[dict[str, Any], ...] = (
     {
         "id": "rest-to-hand-on-hip",
         "name": "rest → hand on hip",
-        "version": "9",
+        "version": "13",
         "a": {"pose": {"id": REST_POSE_ID}},
         "b": {"pose": {"id": "hand-on-hip"}},
         "duration_s": 1.0,
