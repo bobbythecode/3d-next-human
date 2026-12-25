@@ -16,6 +16,7 @@ def test_pose_pairs_catalog_lists_visible_pairs():
     assert "rest-to-torso-lean" in ids
     assert "rest-to-left-knee-bend" in ids
     assert "rest-to-kick" in ids
+    assert "rest-to-hand-on-hip" in ids
     pair = get_pose_pair("tpose-to-rest")
     assert pair["a"]["pose"]["id"] == "tpose"
     assert pair["b"]["pose"]["id"] == "rest"
@@ -98,6 +99,13 @@ def test_rest_to_kick_uses_library_bvh():
     (a_id, a_units, _, _), (b_id, b_units, _, _) = pose_pair_endpoints(pair)
     assert a_id == "rest" and a_units == {}
     assert b_id == "kick" and b_units == {}
+
+
+def test_rest_to_hand_on_hip_uses_library_bvh():
+    pair = get_pose_pair("rest-to-hand-on-hip")
+    (a_id, _, _, _), (b_id, b_units, _, _) = pose_pair_endpoints(pair)
+    assert a_id == "rest"
+    assert b_id == "hand-on-hip" and b_units == {}
 
 
 def test_unknown_pose_pair_raises():

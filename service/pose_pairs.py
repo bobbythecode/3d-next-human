@@ -256,6 +256,21 @@ _PAIRS: tuple[dict[str, Any], ...] = (
             "note": "author BVH in makehuman/data/poses/",
         },
     },
+    {
+        "id": "rest-to-hand-on-hip",
+        "name": "rest → hand on hip",
+        "version": "9",
+        "a": {"pose": {"id": REST_POSE_ID}},
+        "b": {"pose": {"id": "hand-on-hip"}},
+        "duration_s": 1.0,
+        "fps": 30,
+        "interpolation": "joint_local_slerp",
+        "root_policy": "lock_feet",
+        "license": {
+            "assets": "CC0-1.0",
+            "note": "author BVH in makehuman/data/poses/",
+        },
+    },
 )
 
 
