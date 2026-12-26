@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 import numpy.linalg as la
 
+from .hand_contact import HandContact, parent_relative
 from .mesh_export import DM_TO_M, collect_body_triangles, compact_used, place_feet_on_ground
 from .pose_catalog import apply_pose
 from .pose_pairs import RIG_ID, RIG_VERSION, get_pose_pair, pose_pair_endpoints
@@ -205,6 +206,12 @@ def export_rig(
     posed_b_dm = np.asarray(mesh.coord, dtype=np.float64).copy()
     posed_b_dm[:, 1] -= ground_offset_dm
     posed_b_m, _ = compact_used(posed_b_dm * DM_TO_M, triangles)
+    posed_as_authored = world_b
+    for side in ("L", "R"):
+        rests = side in pair.get("hand_rests", "")
+        world_b, posed_b_m = HandContact(shell, side).fit(world_b, posed_b_m, rests)
+    if world_b is not posed_as_authored:
+        local_b = parent_relative(shell["joints"], world_b)
 
     pose_a_label = pose_a if not units_a else f"{pose_a}+units"
     if replace_a_from:

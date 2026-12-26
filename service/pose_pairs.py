@@ -259,9 +259,11 @@ _PAIRS: tuple[dict[str, Any], ...] = (
     {
         "id": "rest-to-hand-on-hip",
         "name": "rest → hand on hip",
-        "version": "13",
+        "version": "14",
         "a": {"pose": {"id": REST_POSE_ID}},
         "b": {"pose": {"id": "hand-on-hip"}},
+        # This hand is meant to lie on the body, on every body (service/hand_contact.py).
+        "hand_rests": "L",
         "duration_s": 1.0,
         "fps": 30,
         "interpolation": "joint_local_slerp",

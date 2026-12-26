@@ -1,3 +1,5 @@
+import re
+
 import numpy as np
 import pytest
 
@@ -336,3 +338,56 @@ def test_tpose_to_left_kick_moves_left_foot():
     assert float(np.linalg.norm(wlb - wla)) < 0.08
     assert float(np.linalg.norm(wrb - wra)) < 0.08
 
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("shape", [{"gender": 0.0}, {"gender": 0.0, "weight": 1.0}, {"gender": 1.0, "weight": 0.9}])
+def test_hand_on_hip_rests_on_the_skin_of_any_body(shape):
+    rig = generate(
+        {**shape, "include_rig": True, "pose_pair_id": "rest-to-hand-on-hip", "pose": {"id": "hand-on-hip"}}
+    )["rig"]
+    pose = rig["poses"]["b"]
+    posed = np.asarray(pose["posed_positions"])
+    # The matrices and the vertices must still tell the same pose.
+    inverse = [_mat(j["inverse_bind"]) for j in rig["joints"]]
+    world = [_mat(m) for m in pose["world_matrices"]]
+    idx, weights = rig["influences"]["joint_indices"], rig["influences"]["weights"]
+    skinned = _lbs(rig["bind"]["rest_positions"], inverse, idx, weights, world)
+    assert np.max(np.abs(skinned - posed)) < 0.002
+
+    names = [j["name"] for j in rig["joints"]]
+    share = lambda pattern: (
+        np.asarray(weights) * np.array([bool(re.match(pattern, n)) for n in names])[np.asarray(idx)]
+    ).sum(axis=1)
+    arm = share(r"(clavicle|shoulder|upperarm|lowerarm|wrist|metacarpal|finger)") > 0.3
+    hand = np.where(share(r"(wrist|metacarpal|finger)[^R]*\.L$") > 0.5)[0]
+    tris = np.asarray(rig["bind"]["triangles"])
+    face = np.cross(posed[tris[:, 1]] - posed[tris[:, 0]], posed[tris[:, 2]] - posed[tris[:, 0]])
+    normals = np.zeros_like(posed)
+    for k in range(3):
+        np.add.at(normals, tris[:, k], face)
+    normals /= np.linalg.norm(normals, axis=1)[:, None] + 1e-12
+    if np.einsum("ij,ij->i", posed[tris[:, 0]], face).sum() < 0:
+        normals = -normals
+    torso = np.where(~arm)[0]
+    squared = ((posed[hand, None] - posed[None, torso]) ** 2).sum(axis=2)
+    near = torso[squared.argmin(axis=1)]
+    height = np.einsum("ij,ij->i", posed[hand] - posed[near], normals[near])
+    lowest = height[squared.min(axis=1) < 0.04**2].min()
+    assert -0.001 < lowest < 0.012  # metres: neither sunk into the body nor held off it
+
+
+@pytest.mark.integration
+def test_any_pose_pushes_a_sunk_hand_out_of_a_wide_body(monkeypatch):
+    # The same pose without saying that the hand rests there, as a new pose would arrive.
+    from service import pose_pairs, session
+
+    pair = next(p for p in pose_pairs._PAIRS if p["id"] == "rest-to-hand-on-hip")
+    request = {"gender": 1.0, "weight": 0.9, "include_rig": True, "pose_pair_id": pair["id"]}
+    heights = {}
+    for rests in ("L", ""):
+        monkeypatch.setitem(pair, "hand_rests", rests)
+        session._GENERATE_CACHE.clear()
+        heights[rests] = np.asarray(generate(dict(request))["rig"]["poses"]["b"]["posed_positions"])
+    session._GENERATE_CACHE.clear()
+    assert np.max(np.abs(heights["L"] - heights[""])) < 0.002
