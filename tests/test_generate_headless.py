@@ -120,3 +120,32 @@ def test_failed_generate_does_not_poison_the_next_request():
     same = session.generate(shape_a)["obj"] == reference
     # assert on the bool: pytest would otherwise difflib two huge OBJ strings
     assert same, "request after a failed generate was served from a half-applied body"
+
+
+@pytest.mark.integration
+def test_same_measures_give_one_body_whatever_their_order():
+    """The default All Mean and the one saved in a design file send the same numbers in another order."""
+    from service import session
+    from service.body_measures import BODY_KEY_TO_MEASURE, measure_cm
+
+    body = {"bust": 99.8407, "hips": 103.478, "waist": 84.3338, "wrist": 16.5945, "neck_w": 18.9328, "underbust": 86.2455, "shoulder_w": 36.4568}
+    objs = []
+    for keys in (list(body), sorted(body)):
+        session._GENERATE_CACHE.clear()
+        session._SHAPE_SIG = None
+        objs.append(generate({"height_cm": 171.99, "gender": 0.5, "body": {key: body[key] for key in keys}})["obj"])
+        for key in ("bust", "waist", "hips", "underbust"):
+            assert abs(measure_cm(session._HUMAN, BODY_KEY_TO_MEASURE[key]) - body[key]) < 1.0, key
+    same = objs[0] == objs[1]
+    assert same, "the order of the body keys changed the mannequin"
+
+
+@pytest.mark.integration
+def test_linked_measures_are_fitted_again_when_they_push_each_other_off():
+    from service import session
+    from service.body_measures import BODY_KEY_TO_MEASURE, measure_cm
+
+    body = {"bust": 82, "waist": 64, "hips": 88, "underbust": 72}
+    generate({"height_cm": 165, "gender": 0.0, "body": body})
+    # one round left the bust 8.6 cm over
+    assert abs(measure_cm(session._HUMAN, BODY_KEY_TO_MEASURE["bust"]) - 82) < 4

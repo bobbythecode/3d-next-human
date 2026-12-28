@@ -147,15 +147,35 @@ def set_measure_cm(person, measure_id: str, target_cm: float) -> None:
     person.applyAllTargets()
 
 
+# Fitting one measure moves the others (bust <-> underbust above all), so the order decides the shape. It was the order of
+# the keys in the request: the same numbers gave two bodies, the default All Mean 3.9 cm too wide under the bust. This order
+# keeps the three mean bodies within 0.7 cm at bust, waist, hips and underbust.
+FIT_ORDER = ("bust", "hips", "waist", "wrist", "neck_w", "underbust", "shoulder_w")
+
+# Measures that pull on each other, the error (cm) worth another round, and the least gain (cm) that makes one more worth it.
+_LINKED_KEYS = ("bust", "waist", "hips", "underbust")
+_REFIT_ABOVE_CM = 1.0
+_REFIT_MIN_GAIN_CM = 0.5
+_MAX_ROUNDS = 4
+
+
+def _linked_error_cm(person, targets: Mapping[str, float]) -> float:
+    return sum(
+        max(0.0, abs(measure_cm(person, BODY_KEY_TO_MEASURE[key]) - targets[key]) - _REFIT_ABOVE_CM)
+        for key in _LINKED_KEYS
+        if key in targets
+    )
+
+
 def apply_body_cm(person, body_cm: Mapping[str, float]) -> dict[str, float]:
-    """Fit known MH measures; other authored keys are carried in applied only."""
-    fitted: dict[str, float] = {}
-    for key, target in body_cm.items():
-        if key == "height":
-            continue
-        measure_id = BODY_KEY_TO_MEASURE.get(key)
-        if measure_id is None:
-            continue
-        set_measure_cm(person, measure_id, target)
-        fitted[key] = float(target)
+    """Fit known MH measures, in a fixed order; other authored keys are carried in applied only."""
+    fitted = {key: float(body_cm[key]) for key in FIT_ORDER if key in body_cm}
+    error = math.inf
+    for _ in range(_MAX_ROUNDS):
+        for key, target in fitted.items():
+            set_measure_cm(person, BODY_KEY_TO_MEASURE[key], target)
+        before, error = error, _linked_error_cm(person, fitted)
+        # a measure out of MakeHuman's reach stays out: stop when a round no longer helps
+        if error == 0.0 or before - error < _REFIT_MIN_GAIN_CM:
+            break
     return fitted
