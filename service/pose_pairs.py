@@ -273,6 +273,21 @@ _PAIRS: tuple[dict[str, Any], ...] = (
             "note": "author BVH in makehuman/data/poses/",
         },
     },
+    {
+        "id": "rest-to-relaxed-stance",
+        "name": "rest → relaxed stance",
+        "version": "1",
+        "a": {"pose": {"id": REST_POSE_ID}},
+        "b": {"pose": {"id": "relaxed-stance"}},
+        "duration_s": 1.0,
+        "fps": 30,
+        "interpolation": "joint_local_slerp",
+        "root_policy": "lock_feet",
+        "license": {
+            "assets": "CC0-1.0",
+            "note": "MakeHuman community pose standing04 (CC0), right arm opened 9 degrees",
+        },
+    },
 )
 
 
