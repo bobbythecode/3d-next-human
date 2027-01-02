@@ -219,6 +219,21 @@ _PAIRS: tuple[dict[str, Any], ...] = (
         },
     },
     {
+        "id": "tpose-to-right-hand-forward",
+        "name": "T-pose → right hand forward",
+        "version": "1",
+        "a": {"pose": {"id": "tpose"}},
+        "b": {"pose": {"id": "right-hand-forward"}},
+        "duration_s": 1.0,
+        "fps": 30,
+        "interpolation": "joint_local_slerp",
+        "root_policy": "lock_feet",
+        "license": {
+            "assets": "CC0-1.0",
+            "note": "MakeHuman community pose standing01 (CC0)",
+        },
+    },
+    {
         "id": "rest-to-tpose",
         "name": "rest → T-pose",
         "version": "1",
@@ -378,6 +393,21 @@ _PAIRS: tuple[dict[str, Any], ...] = (
         "license": {
             "assets": "CC0-1.0",
             "note": "MakeHuman community pose standing03 (CC0)",
+        },
+    },
+    {
+        "id": "rest-to-right-hand-forward",
+        "name": "rest → right hand forward",
+        "version": "1",
+        "a": {"pose": {"id": REST_POSE_ID}},
+        "b": {"pose": {"id": "right-hand-forward"}},
+        "duration_s": 1.0,
+        "fps": 30,
+        "interpolation": "joint_local_slerp",
+        "root_policy": "lock_feet",
+        "license": {
+            "assets": "CC0-1.0",
+            "note": "MakeHuman community pose standing01 (CC0)",
         },
     },
 )

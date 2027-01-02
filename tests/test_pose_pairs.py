@@ -20,6 +20,7 @@ def test_pose_pairs_catalog_lists_visible_pairs():
     assert "rest-to-relaxed-stance" in ids
     assert "rest-to-left-arm-up-fashion" in ids
     assert "rest-to-a-pose-fashion" in ids
+    assert "rest-to-right-hand-forward" in ids
     pair = get_pose_pair("tpose-to-rest")
     assert pair["a"]["pose"]["id"] == "tpose"
     assert pair["b"]["pose"]["id"] == "rest"
@@ -118,8 +119,8 @@ def test_rest_to_relaxed_stance_uses_library_bvh():
     assert b_id == "relaxed-stance" and b_units == {}
 
 
-def test_fashion_poses_use_library_bvh():
-    for pose in ("left-arm-up-fashion", "a-pose-fashion"):
+def test_community_standing_poses_use_library_bvh():
+    for pose in ("left-arm-up-fashion", "a-pose-fashion", "right-hand-forward"):
         (a_id, a_units, _, _), (b_id, b_units, _, _) = pose_pair_endpoints(get_pose_pair(f"rest-to-{pose}"))
         assert a_id == "rest" and a_units == {}
         assert b_id == pose and b_units == {}
@@ -127,7 +128,7 @@ def test_fashion_poses_use_library_bvh():
 
 def test_library_poses_are_offered_from_both_standing_poses():
     """The editor lists only the pairs that start at the body's pose, so each pose needs both."""
-    for pose in ("hand-on-hip", "relaxed-stance", "left-arm-up-fashion", "a-pose-fashion"):
+    for pose in ("hand-on-hip", "relaxed-stance", "left-arm-up-fashion", "a-pose-fashion", "right-hand-forward"):
         from_rest, from_tpose = get_pose_pair(f"rest-to-{pose}"), get_pose_pair(f"tpose-to-{pose}")
         assert pose_pair_endpoints(from_tpose)[0][0] == "tpose"
         assert from_tpose["b"] == from_rest["b"]
